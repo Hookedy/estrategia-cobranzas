@@ -1,6 +1,8 @@
 """Segmentación operativa: bucket de mora × banda de score × saldo."""
 import pandas as pd
 
+from cobranzas.modelo import asignar_banda
+
 SEGMENTOS = [
     "Al día - bajo riesgo",
     "Al día - riesgo alto",
@@ -44,12 +46,21 @@ def asignar_segmento(bucket: str, banda: str, saldo: float, umbral: float) -> st
 
 
 def segmentar(cartera: pd.DataFrame) -> pd.Series:
-    """Aplica asignar_segmento a toda la cartera."""
+    """Aplica asignar_segmento a toda la cartera.
+
+    En mora media (31-90) casi todos los clientes caen en la banda E de la escala
+    global, así que el riesgo se reescala dentro de la etapa: quintiles de
+    prob_mora solo entre esos clientes (equivale a un score de cobranza por etapa).
+    """
     umbral = umbral_saldo(cartera)
+    banda = cartera["banda_score"].copy()
+    media = cartera["bucket_actual"].isin(["31-60", "61-90"])
+    if media.sum() >= 5:
+        banda[media] = asignar_banda(cartera.loc[media, "prob_mora"])
     return pd.Series(
         [
             asignar_segmento(b, s, x, umbral)
-            for b, s, x in zip(cartera["bucket_actual"], cartera["banda_score"], cartera["saldo_m1"])
+            for b, s, x in zip(cartera["bucket_actual"], banda, cartera["saldo_m1"])
         ],
         index=cartera.index,
         name="segmento",

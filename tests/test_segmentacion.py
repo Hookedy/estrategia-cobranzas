@@ -38,7 +38,8 @@ def test_umbral_saldo_ignora_saldos_no_positivos():
 
 def test_segmentar_sin_nulos(crudo_sintetico):
     cartera = agregar_variables(limpiar(crudo_sintetico)[0])
-    cartera["banda_score"] = asignar_banda(cartera["estado_m1"].astype(float))
+    cartera["prob_mora"] = cartera["estado_m1"].rank(pct=True)
+    cartera["banda_score"] = asignar_banda(cartera["prob_mora"])
     seg = segmentar(cartera)
     assert seg.notna().all()
     assert set(seg.unique()) <= set(SEGMENTOS)
@@ -48,3 +49,19 @@ def test_segmentar_sin_nulos(crudo_sintetico):
 def test_bucket_desconocido_falla_explicito():
     with pytest.raises(ValueError, match="Bucket"):
         asignar_segmento("120+", "A", 100, UMBRAL)
+
+
+def test_mora_media_se_separa_con_score_relativo_a_la_etapa():
+    # En la escala global casi todos los clientes en 31-90 días son banda E;
+    # la segmentación debe reescalar el riesgo dentro de la etapa.
+    n = 100
+    cartera = pd.DataFrame({
+        "bucket_actual": ["31-60"] * n,
+        "banda_score": ["E"] * n,
+        "prob_mora": [i / n for i in range(n)],
+        "saldo_m1": [1000] * n,
+    })
+    seg = segmentar(cartera)
+    assert (seg == "Media - riesgo alto").sum() == 40  # quintiles D-E de la etapa
+    assert (seg == "Media - recuperable").sum() == 60
+    assert seg[cartera["prob_mora"].idxmax()] == "Media - riesgo alto"
