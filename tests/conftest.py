@@ -37,11 +37,9 @@ def crudo_mini() -> pd.DataFrame:
     return pd.DataFrame(filas, columns=COLUMNAS_CRUDAS)
 
 
-@pytest.fixture
-def crudo_sintetico() -> pd.DataFrame:
-    """2000 clientes sintéticos; la mora crece con PAY_0."""
-    rng = np.random.default_rng(0)
-    n = 2000
+def generar_crudo_sintetico(n: int = 2000, semilla: int = 0) -> pd.DataFrame:
+    """Clientes sintéticos en formato UCI; la mora crece con PAY_0."""
+    rng = np.random.default_rng(semilla)
     df = pd.DataFrame({
         "ID": np.arange(1, n + 1),
         "LIMIT_BAL": rng.choice([20000, 50000, 100000, 200000], n),
@@ -59,3 +57,8 @@ def crudo_sintetico() -> pd.DataFrame:
     p = 1 / (1 + np.exp(-(-1.5 + 1.2 * df["PAY_0"])))
     df[OBJETIVO_UCI] = (rng.random(n) < p).astype(int)
     return df[COLUMNAS_CRUDAS]
+
+
+@pytest.fixture
+def crudo_sintetico() -> pd.DataFrame:
+    return generar_crudo_sintetico()
