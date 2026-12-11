@@ -11,7 +11,7 @@ from sklearn.model_selection import StratifiedKFold, cross_val_predict, train_te
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from cobranzas.constantes import BANDAS
+from cobranzas.bandas import asignar_banda  # noqa: F401  (reexportada)
 
 OBJETIVO = "mora_siguiente_mes"
 CATEGORIAS_EDUCACION = ["posgrado", "universidad", "secundaria", "otros"]
@@ -43,11 +43,6 @@ def ks_estadistico(y, p) -> float:
 
 def gini(auc: float) -> float:
     return 2 * auc - 1
-
-
-def asignar_banda(prob: pd.Series) -> pd.Series:
-    """Quintiles de probabilidad: A = 20 % de menor riesgo, E = 20 % de mayor riesgo."""
-    return pd.qcut(prob.rank(method="first"), 5, labels=BANDAS).astype(str)
 
 
 def _matriz(cartera: pd.DataFrame) -> pd.DataFrame:

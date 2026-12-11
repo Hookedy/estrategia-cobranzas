@@ -1,7 +1,7 @@
 """Segmentación operativa: bucket de mora × banda de score × saldo."""
 import pandas as pd
 
-from cobranzas.modelo import asignar_banda
+from cobranzas.bandas import asignar_banda
 
 SEGMENTOS = [
     "Al día - bajo riesgo",
