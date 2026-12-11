@@ -1,0 +1,4 @@
+* text=auto
+*.parquet binary
+*.gif binary
+*.png binary
